@@ -31,6 +31,7 @@ Write-Host "Flashing $Hex onto the Calliope mini 2 at $($drive.DriveLetter): ...
 Copy-Item $Hex "$($drive.DriveLetter):\"
 # The J-Link programs the board and restarts it; its serial port drops out meanwhile.
 Start-Sleep -Seconds 6
+Write-Host "Flashed: the mini 2 restarted with $(Split-Path $Hex -Leaf)."
 
 $sp = New-Object System.IO.Ports.SerialPort $port.DeviceID, $Baud, "None", 8, "One"
 $sp.ReadTimeout = 500
@@ -40,7 +41,9 @@ for ($i = 0; $i -lt 20 -and -not $opened; $i++) {
   try { $sp.Open(); $opened = $true } catch { Start-Sleep -Milliseconds 500 }
 }
 if (-not $opened) {
-  throw "$($port.DeviceID) cannot be opened: another program (a serial monitor, a browser tab with Web Serial) holds it."
+  # The flash itself went through; only the serial output is missing.
+  Write-Host "Serial output not read: $($port.DeviceID) is held open by another program (a serial monitor, a browser tab with Web Serial or WebUSB)."
+  exit 3
 }
 New-Item -ItemType Directory -Force (Split-Path $Log) | Out-Null
 $out = New-Object System.Text.StringBuilder
